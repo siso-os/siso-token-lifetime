@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SISO Token Lifetime: a lifetime ledger of the tokens your coding agents use</title>
+<meta name="description" content="Every machine's daily T3 Code usage in one file that only grows. Open source, no dependencies beyond Node.js 22." />
+<meta property="og:title" content="SISO Token Lifetime" />
+<meta property="og:description" content="A lifetime ledger of the tokens your coding agents use. Every machine's daily T3 Code usage goes into one file that only grows." />
+<meta property="og:image" content="https://token-lifetime.sisolabs.space/hero.svg" />
+<style>
+  :root {
+    --bg: #0b0908; --surface: #14100e; --border: #2a221d; --fg: #f4f1ee; --muted: #a39990;
+    --hot: #ff8a3d; --hotter: #ff6a1a; --ok: #7ee787;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1100px 560px at 85% -10%, rgba(255, 106, 26, 0.16), transparent 62%), var(--bg);
+    color: var(--fg); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--hot); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--border); padding: 16px 0; }
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .brand { font-weight: 700; font-size: 15px; color: var(--fg); display: flex; align-items: center; gap: 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--hotter); box-shadow: 0 0 12px var(--hotter); }
+  .links { display: flex; gap: 18px; font-size: 14px; align-items: center; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); }
+  .btn:hover { border-color: var(--hot); text-decoration: none; }
+  .btn.primary { background: var(--hotter); border-color: var(--hotter); color: #1a0d05; }
+  .hero { padding: 64px 0 28px; text-align: center; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--hot); background: rgba(255, 106, 26, 0.1); border: 1px solid rgba(255, 106, 26, 0.3); padding: 5px 12px; border-radius: 999px; }
+  h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.08; letter-spacing: -0.02em; margin: 20px auto 16px; max-width: 16ch; }
+  .lede { color: var(--muted); font-size: 19px; max-width: 62ch; margin: 0 auto 28px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .shot { margin: 44px auto 0; max-width: 1000px; }
+  .shot img { width: 100%; height: auto; display: block; border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); }
+  section { padding: 56px 0 8px; }
+  h2 { font-size: 28px; letter-spacing: -0.01em; margin-bottom: 8px; }
+  .sub { color: var(--muted); margin-bottom: 26px; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
+  .card h3 { font-size: 17px; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 15px; }
+  pre { background: #070605; border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.7; color: var(--fg); }
+  pre .c { color: #7d7168; }
+  code { font-family: var(--mono); font-size: 0.92em; background: rgba(255, 255, 255, 0.06); padding: 1px 6px; border-radius: 5px; }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  ul.rules { list-style: none; display: grid; gap: 12px; }
+  ul.rules li { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--hotter); border-radius: 10px; padding: 14px 18px; color: var(--muted); }
+  ul.rules b { color: var(--fg); }
+  footer { border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 0 44px; color: var(--muted); font-size: 14px; }
+  footer .nav { flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/"><span class="dot"></span>SISO Token Lifetime</a>
+    <nav class="links">
+      <a href="#quickstart">Quickstart</a>
+      <a href="#rules">How it stays true</a>
+      <a class="btn" href="https://github.com/siso-os/siso-token-lifetime">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <span class="pill">Open source · MIT · part of SISO OS</span>
+    <h1>Every token your agents ever used, in one ledger.</h1>
+    <p class="lede">T3 Code counts what Claude Code, Codex and its other agents use, one machine at a time and for the last 92 days. <code>token-lifetime</code> asks each of your machines for those daily numbers and keeps them for good.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/siso-os/siso-token-lifetime">Get it on GitHub</a>
+      <a class="btn" href="#quickstart">Quickstart</a>
+    </div>
+    <div class="shot"><img src="/hero.svg" width="1080" height="590" alt="A terminal running token-lifetime sync and token-lifetime report on sample data: a lifetime total, totals by year, machine and provider, and a bar for each of the last twelve months." /></div>
+  </div>
+
+  <section>
+    <h2>Why keep a ledger</h2>
+    <p class="sub">The numbers exist today. Whether they exist next year is another matter.</p>
+    <div class="grid">
+      <div class="card"><h3>History disappears</h3><p>Agent tools delete old transcripts, and a cache reset empties T3 Code's own history. A number that was true last month can be gone today.</p></div>
+      <div class="card"><h3>Usage is spread out</h3><p>A laptop, a desktop and a build server each know only their own share. One collector asks them all.</p></div>
+      <div class="card"><h3>A total needs one rule</h3><p>One row per day, machine, provider, account and model. A day is never lowered.</p></div>
+    </div>
+  </section>
+
+  <section id="quickstart">
+    <h2>Quickstart</h2>
+    <p class="sub">Node.js 22 and a running T3 Code. No packages to install.</p>
+<pre><code>git clone https://github.com/siso-os/siso-token-lifetime.git
+cd siso-token-lifetime
+./bin/token-lifetime.mjs init          <span class="c"># writes ~/.config/token-lifetime/config.json</span>
+
+<span class="c"># on each machine that runs T3 Code: a read-only session, in a file only you can read</span>
+umask 077
+t3 auth session issue --scope diagnostics:read --ttl 3650d --label token-lifetime --token-only \
+  > ~/.config/token-lifetime/this-machine.token
+
+./bin/token-lifetime.mjs sync          <span class="c"># ask every machine, merge, copy to the mirrors</span>
+./bin/token-lifetime.mjs report        <span class="c"># lifetime, by year, last 12 months, by machine and provider</span>
+./bin/token-lifetime.mjs status        <span class="c"># the last sync and anything wrong with it</span></code></pre>
+  </section>
+
+  <section id="rules">
+    <h2>How the ledger stays true</h2>
+    <p class="sub">Each rule is a test in the repository.</p>
+    <ul class="rules">
+      <li><b>A day is replaced as a whole, and only by a fetch with at least as many tokens.</b> A renamed model cannot count twice, and a transcript deleted later cannot lower a day already recorded.</li>
+      <li><b>A gap closes by itself.</b> A collector that was off for a month asks for that month when it wakes.</li>
+      <li><b>A damaged ledger stops the sync.</b> A short history never replaces a long one.</li>
+      <li><b>A bad answer never gets in.</b> Token counts that are not whole numbers stop that machine's sync.</li>
+      <li><b>Counts only.</b> It reads token totals and list prices, never a prompt or a reply.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Built for more than one house</h2>
+    <p class="sub">Two things an agency or a team needs on day one.</p>
+    <div class="grid">
+      <div class="card"><h3>Rollups</h3><p>A client's or partner's seats stay in your lifetime total as one row per day and provider, with no folder and no model. The wall fails closed.</p></div>
+      <div class="card"><h3>Mirrors</h3><p>After every sync the ledger is committed to a private git repository and copied over SSH. Every change has a history, off the machine.</p></div>
+      <div class="card"><h3>Backtrack</h3><p>History from before the ledger, measured from old transcripts, goes in one small file and joins the lifetime total.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap nav">
+    <span>SISO Token Lifetime · MIT licence · part of <a href="https://github.com/siso-os">SISO OS</a></span>
+    <span><a href="https://github.com/siso-os/siso-token-lifetime">github.com/siso-os/siso-token-lifetime</a> · <a href="https://www.sisolabs.space">sisolabs.space</a></span>
+  </div>
+</footer>
+</body>
+</html>

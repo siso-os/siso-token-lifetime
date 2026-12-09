@@ -1,0 +1,20 @@
+{
+  "ledgerDir": "~/.local/share/token-lifetime",
+  "machines": [
+    { "name": "laptop", "url": "ws://127.0.0.1:3773", "tokenFile": "~/.config/token-lifetime/laptop.token" },
+    { "name": "studio", "url": "wss://studio.example.ts.net:3773", "tokenFile": "~/.config/token-lifetime/studio.token" },
+    { "name": "client-box", "url": "ws://127.0.0.1:13773", "tokenFile": "~/.config/token-lifetime/client-box.token", "rollup": "Client C" }
+  ],
+  "rollups": [
+    { "name": "Client A", "sourcePath": "client-a" },
+    { "name": "Client B", "instanceName": "^CLIENT B\\b" }
+  ],
+  "mirrors": [
+    { "type": "git", "dir": "~/code/token-ledger-data" },
+    { "type": "scp", "target": "nas:/volume1/backups/token-ledger" }
+  ],
+  "windowDays": 14,
+  "catchUpDays": 92,
+  "timeoutMinutes": 20,
+  "t3Home": "~/.t3"
+}

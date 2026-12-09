@@ -1,0 +1,8 @@
+// Public product page for SISO Token Lifetime (token-lifetime.sisolabs.space), matching agents/harness/disk-os/site.
+{
+  "name": "siso-token-lifetime",
+  "compatibility_date": "2026-11-04",
+  "assets": { "directory": "public", "html_handling": "auto-trailing-slash" },
+  "routes": [{ "pattern": "token-lifetime.sisolabs.space", "custom_domain": true }],
+  "workers_dev": true
+}

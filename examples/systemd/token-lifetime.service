@@ -1,0 +1,10 @@
+[Unit]
+Description=token-lifetime: every machine's daily T3 Code usage into the lifetime ledger
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Set the path to where you cloned the repository.
+ExecStart=%h/code/siso-token-lifetime/bin/token-lifetime.mjs sync
+Nice=10
