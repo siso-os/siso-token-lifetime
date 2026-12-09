@@ -1,6 +1,6 @@
 {
   "name": "token-lifetime",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A lifetime ledger of the tokens your coding agents use, from every machine's T3 Code server.",
   "type": "module",
   "license": "MIT",

@@ -15,6 +15,7 @@ const row = (machine, day, tokens, model = "m") => ({ day, machine, provider: "c
 test("an account is the home folder that holds the transcripts", () => {
   assert.equal(accountOf("/home/u/.claude/projects"), ".claude");
   assert.equal(accountOf("/home/u/.codex/sessions/"), ".codex");
+  assert.equal(accountOf("/home/u/.codex/archived_sessions"), ".codex");
   assert.equal(accountOf("/home/u/.gemini/conversations"), ".gemini");
   assert.equal(accountOf("/home/u/.t3/userdata/providers/antigravity/abc"), "abc");
   assert.equal(accountOf(undefined), "unknown");

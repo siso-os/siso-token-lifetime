@@ -38,14 +38,18 @@ test("the lifetime total is the ledger plus the backtrack, split by year, month,
   ]);
   const yearly = Object.values(report.byYear).reduce((sum, value) => sum + value.tokens, 0);
   assert.equal(yearly, report.lifetimeTokens, "the years add up to the lifetime total");
+  assert.deepEqual(report.byProvider.claude, { tokens: 6_000_000_000, costUsd: 1200, ledgerTokens: 3_000_000_000 });
+  assert.deepEqual(report.byYear["2025"], { tokens: 5_000_000_000, costUsd: 400, ledgerTokens: 1_000_000_000 });
 });
 
 test("the text report leads with the lifetime number and says when there is no backtrack", () => {
   const text = formatReport(buildReport(rows, backtrack));
-  assert.match(text, /^Lifetime: 7\.75B tokens\n  ledger 2025-12-31 to 2026-01-01: 3\.50B \(~\$1,300 at list price\)\n  backtrack 2024-06 to 2025-11: 4\.25B/);
-  assert.match(text, /By machine \(ledger\):\n  laptop\s+3\.00B  ~\$1,200 at list price/);
+  assert.match(text, /^Lifetime: 7\.75B tokens\n  ledger 2025-12-31 to 2026-01-01: 3\.50B \(~\$1,300 at list price\)\n  backtrack 2024-06 to 2025-11: 4\.25B \(history the ledger does not hold\)\n/);
+  assert.match(text, /By machine \(ledger\):\n  laptop\s+3\.00B  ~\$1,200 at list price\n/);
+  // A price covers ledger rows only; a row that the backtrack adds to says which part is priced.
+  assert.match(text, /By provider:\n  claude\s+6\.00B  ~\$1,200 at list price for the ledger's 3\.00B\n  cline\s+1\.00B\n  codex\s+500\.00M  ~\$100 at list price$/);
   assert.match(text, /Last 12 months:\n  2024-06   250\.00M  █{2}\n  2025-11     4\.00B  █{24}\n  2025-12     1\.00B  █{6}\n  2026-01     2\.50B  █{15}\n/);
-  assert.match(formatReport(buildReport(rows)), /no backtrack\.json: history from before the ledger is not counted/);
+  assert.match(formatReport(buildReport(rows)), /no backtrack\.json: only what the ledger holds is counted/);
   assert.match(formatReport(buildReport([])), /^Lifetime: 0 tokens\n  the ledger is empty; run a sync first/);
 });
 

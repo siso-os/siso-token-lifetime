@@ -43,9 +43,10 @@ function readFrames(buffer, onFrame) {
 
 /**
  * `answer(request)` returns the messages to send back, or "close" to drop the connection, or "silence" to say nothing.
+ * With `stall`, it accepts the connection and never answers the upgrade, as a hung machine does.
  * Resolves with the server's ws:// address, what it received, a promise for the first pong and a close function.
  */
-export function fakeT3({ token = "good-token", answer }) {
+export function fakeT3({ token = "good-token", answer, stall = false }) {
   const seen = { requests: [], pongs: 0, refused: 0 };
   let gotPong;
   const firstPong = new Promise((resolve) => {
@@ -57,6 +58,7 @@ export function fakeT3({ token = "good-token", answer }) {
     sockets.add(socket);
     socket.on("close", () => sockets.delete(socket));
     socket.on("error", () => {});
+    if (stall) return;
     if (!request.url.startsWith("/ws?orchestrationProtocol=2") || request.headers.authorization !== `Bearer ${token}`) {
       seen.refused += 1;
       socket.end("HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");

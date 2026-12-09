@@ -6,12 +6,12 @@ import { join } from "node:path";
 export const ROLLUP_MODEL = "(rollup)";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** "<home>/projects", "<home>/sessions" and "<home>/conversations" are named by their home folder. */
+/** "<home>/projects", "<home>/sessions", "<home>/archived_sessions" and "<home>/conversations" are named by their home folder. */
 export function accountOf(sourcePath) {
   if (!sourcePath) return "unknown";
   const parts = sourcePath.replace(/\/+$/, "").split("/");
   const last = parts.at(-1);
-  return (["projects", "sessions", "conversations"].includes(last) ? parts.at(-2) : last) || sourcePath;
+  return (["projects", "sessions", "archived_sessions", "conversations"].includes(last) ? parts.at(-2) : last) || sourcePath;
 }
 
 /**

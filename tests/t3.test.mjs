@@ -60,6 +60,17 @@ test("a server that never answers times out", async () => {
   }
 });
 
+test("a machine that accepts the connection and then says nothing is given up on quickly", async () => {
+  const server = await fakeT3({ stall: true });
+  const started = Date.now();
+  try {
+    await assert.rejects(fetchUsageSummary({ url: server.url, token: "good-token", ...span, connectTimeoutMs: 150 }), /no connection after 0 seconds; is the machine awake\?/);
+    assert.ok(Date.now() - started < 5_000, "the connect limit applies, not the long wait for an answer");
+  } finally {
+    await server.close();
+  }
+});
+
 test("an answer for another request is ignored", async () => {
   const other = { _tag: "Exit", requestId: "99", exit: { _tag: "Success", value: { buckets: "wrong" } } };
   const mine = { _tag: "Exit", requestId: "1", exit: { _tag: "Success", value: { buckets: [] } } };

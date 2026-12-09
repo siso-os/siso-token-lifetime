@@ -46,7 +46,7 @@ The first sync asks for everything T3 Code still holds. Run the sync every day a
 |---|---|
 | `init` | Writes a starter config and prints the steps above. Never overwrites one. |
 | `sync [--days N \| --since YYYY-MM-DD] [--force]` | Asks each machine's T3 Code server for its daily usage, merges it into the ledger, copies the ledger to the mirrors and writes `status.json`. Exits 1 when a machine or a mirror failed; the ledger is still written. |
-| `report [--json]` | Lifetime total, by year, the last 12 months, by machine and by provider. |
+| `report [--json]` | Lifetime total, by year, the last 12 months, by machine and by provider. A price covers ledger rows only. |
 | `status [--json] [--max-age-hours N]` | The last sync, per machine and mirror. Exits 1 when something failed or the last sync is older than 36 hours. |
 
 `--config FILE` names another config (or set `TOKEN_LIFETIME_CONFIG`). `--ledger DIR` runs `report` or `status` on any copy of the ledger folder with no config at all, which is how another machine reads a mirror.
@@ -78,7 +78,7 @@ The first sync asks for everything T3 Code still holds. Run the sync every day a
 | `mirrors[]` | See [Mirrors](#mirrors). |
 | `windowDays` | Days each daily sync re-reads. Default 14. |
 | `catchUpDays` | How far back a first sync, or a sync after a long gap, reaches. Default 92, T3 Code's default history. |
-| `timeoutMinutes` | How long to wait for one machine. Default 20; a cold T3 Code cache takes a while. |
+| `timeoutMinutes` | How long to wait for one machine's answer. Default 20; a cold T3 Code cache takes a while. A machine that does not accept the connection within 60 seconds is given up on at once. |
 | `t3Home` | This machine's T3 Code folder, for rollups by `instanceName`. Default `~/.t3`. |
 
 One machine can collect for all of them, as long as it can reach each T3 Code server. A private network such as Tailscale, or an SSH tunnel to `127.0.0.1`, both work.
@@ -126,9 +126,9 @@ After every sync the ledger (and `backtrack.json`, when present) is copied to ea
 
 A mirror that fails is reported and does not stop the sync or the other mirrors.
 
-## History from before the ledger
+## History the ledger does not hold
 
-The ledger starts on the day of your first sync, minus what T3 Code still held. Older history can be added as `backtrack.json` in the ledger folder:
+The ledger starts on the day of your first sync, minus what T3 Code still held. Usage it cannot reach, such as transcripts archived before that day or kept from a machine that is gone, can be added as `backtrack.json` in the ledger folder:
 
 ```json
 {
@@ -139,12 +139,17 @@ The ledger starts on the day of your first sync, minus what T3 Code still held. 
 }
 ```
 
-`report` adds these months to the ledger's. Measuring them is your job, and so is the one rule that matters: a month in the backtrack must hold only usage the ledger does not, or it is counted twice.
+`report` adds these months to the ledger's. Measuring them is your job, and two rules decide whether the number is true:
+
+- **Only what the ledger does not hold.** A month in the backtrack that repeats ledger usage is counted twice.
+- **Each request once.** Transcripts repeat themselves. A resumed or forked session carries its parent's history, and a Codex rollout reports running totals that a fork inherits. Count each request's own usage, as T3 Code's reader does, and not the growth of a running total.
 
 ## Run it daily
 
 - **Linux:** copy [`examples/systemd/`](examples/systemd) to `~/.config/systemd/user/`, set the path in the service, then `systemctl --user enable --now token-lifetime.timer`. The timer is persistent, so a machine that was off runs the sync when it wakes.
 - **macOS:** copy [`examples/launchd/dev.token-lifetime.plist`](examples/launchd/dev.token-lifetime.plist) to `~/Library/LaunchAgents/`, set the path, then `launchctl load` it.
+
+Once a day is the least it needs. A sync also makes T3 Code read each machine's transcripts, so a timer that runs more often, `OnCalendar=hourly` for instance, reads a Codex session before it is archived (see below). Syncing often is safe: a day is replaced only by a fetch with at least as many tokens.
 
 `token-lifetime status` exits 1 when a sync failed or went stale, so it fits any monitor.
 
@@ -152,6 +157,7 @@ The ledger starts on the day of your first sync, minus what T3 Code still held. 
 
 - Usage that never reached a machine with T3 Code: chat apps, a phone, API keys used from a server.
 - Transcripts deleted before the first sync, unless you add them as a backtrack.
+- Codex sessions archived before T3 Code read them. T3 Code reads Codex's `sessions` folder, not `archived_sessions`. What it has read it keeps, and so does the ledger, so only a session archived between two reads is lost: an hourly sync loses less than a daily one.
 - Anything T3 Code has not been allowed to read. `status` names the providers it is waiting on.
 
 It speaks to T3 Code's own WebSocket API (`server.getUsageSummary`, usage contract 6). That API is T3 Code's to change; when it does, the sync fails with T3's answer instead of writing a guess.
