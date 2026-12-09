@@ -1,10 +1,11 @@
-// The lifetime numbers: the ledger, plus an optional backtrack of history measured from before the ledger began.
+// The lifetime numbers: the ledger, plus an optional backtrack of history the ledger does not hold.
 import { existsSync, readFileSync } from "node:fs";
 
 const MONTH = /^\d{4}-\d{2}$/;
 
 /**
- * backtrack.json holds months the ledger cannot see (old transcripts, counted once by whoever measured them):
+ * backtrack.json holds months of usage the ledger cannot see (old or archived transcripts, counted once by whoever
+ * measured them):
  * { "note": "...", "months": { "2025-07": { "tokens": 1200000, "costUsd": 0, "byProvider": { "claude": 1200000 } } } }
  */
 export function readBacktrack(file) {
@@ -18,12 +19,14 @@ export function readBacktrack(file) {
   return backtrack;
 }
 
+/** `ledgerTokens` is the part of `tokens` that came from ledger rows, which is the part `costUsd` prices. */
 function tally() {
   const totals = new Map();
-  const add = (key, tokens, costUsd = 0) => {
-    const value = totals.get(key) ?? { tokens: 0, costUsd: 0 };
+  const add = (key, tokens, costUsd = 0, fromLedger = true) => {
+    const value = totals.get(key) ?? { tokens: 0, costUsd: 0, ledgerTokens: 0 };
     value.tokens += tokens;
     value.costUsd += costUsd;
+    if (fromLedger) value.ledgerTokens += tokens;
     totals.set(key, value);
   };
   return { add, sorted: () => Object.fromEntries([...totals].sort()), ranked: () => Object.fromEntries([...totals].sort((a, b) => b[1].tokens - a[1].tokens)) };
@@ -45,10 +48,13 @@ export function buildReport(rows, backtrack = null) {
   const months = Object.entries(backtrack?.months ?? {}).sort();
   for (const [month, value] of months) {
     backtrackTokens += value.tokens;
-    byMonth.add(month, value.tokens, value.costUsd ?? 0);
-    for (const [provider, tokens] of Object.entries(value.byProvider ?? {})) byProvider.add(provider, tokens);
+    byMonth.add(month, value.tokens, value.costUsd ?? 0, false);
+    for (const [provider, tokens] of Object.entries(value.byProvider ?? {})) byProvider.add(provider, tokens, 0, false);
   }
-  for (const [month, value] of Object.entries(byMonth.sorted())) byYear.add(month.slice(0, 4), value.tokens, value.costUsd);
+  for (const [month, value] of Object.entries(byMonth.sorted())) {
+    byYear.add(month.slice(0, 4), value.ledgerTokens, value.costUsd);
+    byYear.add(month.slice(0, 4), value.tokens - value.ledgerTokens, 0, false);
+  }
   const days = rows.map((row) => row.day).sort();
   return {
     lifetimeTokens: ledgerTokens + backtrackTokens,
@@ -81,7 +87,11 @@ function table(entries, tail) {
   const largest = Math.max(...entries.map(([, value]) => value.tokens), 0);
   return entries.map(([name, value]) => {
     let end = "";
-    if (tail === "cost" && value.costUsd > 0) end = `  ~${dollars(value.costUsd)} at list price`;
+    if (tail === "cost" && value.costUsd > 0) {
+      // A backtrack carries no price by provider, so say which part of the row the price covers.
+      const part = value.ledgerTokens < value.tokens ? ` for the ledger's ${tokensText(value.ledgerTokens)}` : "";
+      end = `  ~${dollars(value.costUsd)} at list price${part}`;
+    }
     if (tail === "bar" && value.tokens > 0) end = `  ${"█".repeat(Math.max(1, Math.round((BAR_WIDTH * value.tokens) / largest)))}`;
     return `  ${name.padEnd(width)}  ${tokensText(value.tokens).padStart(8)}${end}`;
   });
@@ -96,8 +106,8 @@ export function formatReport(report) {
   );
   lines.push(
     report.backtrack
-      ? `  backtrack ${report.backtrack.firstMonth ?? "-"} to ${report.backtrack.lastMonth ?? "-"}: ${tokensText(report.backtrack.tokens)} (history measured from before the ledger)`
-      : "  no backtrack.json: history from before the ledger is not counted",
+      ? `  backtrack ${report.backtrack.firstMonth ?? "-"} to ${report.backtrack.lastMonth ?? "-"}: ${tokensText(report.backtrack.tokens)} (history the ledger does not hold)`
+      : "  no backtrack.json: only what the ledger holds is counted",
   );
   lines.push("By year:", ...table(Object.entries(report.byYear)));
   lines.push("Last 12 months:", ...table(Object.entries(report.byMonth).slice(-12), "bar"));

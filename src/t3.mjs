@@ -5,7 +5,15 @@ const REQUEST_ID = "1";
  * Resolves with T3's UsageSummary. Needs a bearer session with the `diagnostics:read` scope and Node 22 or newer,
  * whose built-in WebSocket takes request headers.
  */
-export function fetchUsageSummary({ url, token, sinceDay, untilDay, timeoutMs = 20 * 60_000, WebSocketImpl = globalThis.WebSocket }) {
+export function fetchUsageSummary({
+  url,
+  token,
+  sinceDay,
+  untilDay,
+  timeoutMs = 20 * 60_000,
+  connectTimeoutMs = 60_000,
+  WebSocketImpl = globalThis.WebSocket,
+}) {
   return new Promise((resolve, reject) => {
     if (typeof WebSocketImpl !== "function") {
       reject(new Error("this Node has no built-in WebSocket; use Node 22 or newer"));
@@ -19,6 +27,7 @@ export function fetchUsageSummary({ url, token, sinceDay, untilDay, timeoutMs = 
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      clearTimeout(connectTimer);
       finish(value);
       try {
         socket.close();
@@ -28,7 +37,13 @@ export function fetchUsageSummary({ url, token, sinceDay, untilDay, timeoutMs = 
       () => settle(reject, new Error(`no answer after ${Math.round(timeoutMs / 60_000)} minutes`)),
       timeoutMs,
     );
-    socket.addEventListener("open", () =>
+    // A machine that is asleep or hung accepts nothing, or accepts and says nothing; the long wait is for the answer.
+    const connectTimer = setTimeout(
+      () => settle(reject, new Error(`no connection after ${Math.round(connectTimeoutMs / 1000)} seconds; is the machine awake?`)),
+      connectTimeoutMs,
+    );
+    socket.addEventListener("open", () => {
+      clearTimeout(connectTimer);
       socket.send(
         JSON.stringify({
           _tag: "Request",
@@ -37,8 +52,8 @@ export function fetchUsageSummary({ url, token, sinceDay, untilDay, timeoutMs = 
           payload: { sinceDay, untilDay, timeZone: "UTC", awaitRefresh: true },
           headers: [],
         }),
-      ),
-    );
+      );
+    });
     // A refused sign-in arrives as an error and then a close, with no reason either time.
     socket.addEventListener("error", (event) =>
       settle(reject, new Error(`could not connect (${event.message || "is the server up, and is the token a live session?"})`)),
