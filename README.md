@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://token-lifetime.sisolabs.space/"><img src="./assets/banner.webp" width="820" alt="SISO Token Lifetime: every token your agents ever used, in one ledger that only grows."></a>
+</p>
+
 # SISO Token Lifetime (`token-lifetime`)
 
 ![token-lifetime sync and report in a terminal, on sample data](./assets/hero.svg)
