@@ -177,3 +177,9 @@ The tests run offline against a stand-in T3 Code server in `tests/fake-t3.mjs`.
 ## Licence
 
 MIT. Part of [SISO OS](https://github.com/siso-os).
+
+<!-- siso-os:ask -->
+---
+
+Want this set up for your business? [Talk to us](https://www.sisolabs.space/book-demo/?for=software&from=siso-token-lifetime)
+<!-- /siso-os:ask -->
