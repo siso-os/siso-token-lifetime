@@ -12,6 +12,23 @@
 
 No dependencies beyond Node.js 22. It reads token counts and costs only, never a prompt or a reply.
 
+<!-- siso-bigger:start siso-token-lifetime. Written by bigger.py from bigger.json in SISO's platform repo. Edit it there, not here. -->
+## The bigger picture
+
+<a href="https://www.sisolabs.space/ecosystem/zoom/#siso-token-lifetime"><picture><source media="(max-width: 600px)" srcset="https://www.sisolabs.space/ecosystem/zoom/siso-token-lifetime-phone.svg"><img src="https://www.sisolabs.space/ecosystem/zoom/siso-token-lifetime.svg" width="820" alt="A slow zoom out from Token Lifetime, to the part of SISO it belongs to, to all seven parts, to every kind of business."></picture></a>
+
+Agents are going to run a lot of the world's businesses. They'll need software that's right, tools they can trust, and somewhere to look things up. We build those parts, in the open where we can, and each one makes the others better. The aim: any business says how it works, and gets a system of its own.
+
+| | Token Lifetime |
+|---|---|
+| **Where it fits** | One of seven tools in Agent Kit, which makes the agents good. |
+| **Today** | One count of every token your agents have used, on every machine, in a file that only grows. |
+| **At 100 times the size** | Any company can see what its agents cost, and what it got for the money, job by job. |
+| **The impossible job** | You know what a job will cost before it starts, and it costs less every month. |
+
+The last two rows are where we're heading, not what it does yet. [See how all the parts fit together](https://www.sisolabs.space/ecosystem/).
+<!-- siso-bigger:end -->
+
 ## Why keep a ledger
 
 - **History disappears.** Agent tools delete old transcripts, and T3 Code's own history lives in a cache that a reset empties. A number that was true last month can be gone today.
