@@ -1,7 +1,9 @@
-// Public product page for SISO Token Lifetime (token-lifetime.sisolabs.space), matching agents/harness/disk-os/site.
+// Public product page for SISO Token Lifetime (token-lifetime.sisolabs.space). `wrangler deploy` here prints the page, then publishes it.
+// The words are page.json, the moving pictures scenes.js; packages/labs-frame/page.mjs makes the page in public/, which git ignores.
 {
   "name": "siso-token-lifetime",
   "compatibility_date": "2026-11-04",
+  "build": { "command": "node ../../../../packages/labs-frame/page.mjs ." },
   "assets": { "directory": "public", "html_handling": "auto-trailing-slash" },
   "routes": [{ "pattern": "token-lifetime.sisolabs.space", "custom_domain": true }],
   "workers_dev": true
