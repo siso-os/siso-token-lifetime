@@ -21,7 +21,7 @@ Agents are going to run a lot of the world's businesses. They'll need software t
 
 | | Token Lifetime |
 |---|---|
-| **Where it fits** | One of seven tools in Agent Kit, which makes the agents good. |
+| **Where it fits** | One of eight tools in Agent Kit, which makes the agents good. |
 | **Today** | One count of every token your agents have used, on every machine, in a file that only grows. |
 | **At 100 times the size** | Any company can see what its agents cost, and what it got for the money, job by job. |
 | **The impossible job** | You know what a job will cost before it starts, and it costs less every month. |
@@ -68,7 +68,7 @@ The first sync asks for everything T3 Code still holds. Run the sync every day a
 | `init` | Writes a starter config and prints the steps above. Never overwrites one. |
 | `sync [--days N \| --since YYYY-MM-DD] [--force]` | Asks each machine's T3 Code server for its daily usage, merges it into the ledger, copies the ledger to the mirrors and writes `status.json`. Exits 1 when a machine or a mirror failed; the ledger is still written. |
 | `report [--json]` | Lifetime total, by year, the last 12 months, by machine and by provider. A price covers ledger rows only. |
-| `status [--json] [--max-age-hours N]` | The last sync, per machine and mirror. Exits 1 when something failed or the last sync is older than 36 hours. |
+| `status [--json] [--max-age-hours N]` | The last sync, per machine and mirror. Exits 1 when something failed, the last sync is older than 36 hours, or T3 Code shows over 5% less than the ledger holds for a machine. |
 
 `--config FILE` names another config (or set `TOKEN_LIFETIME_CONFIG`). `--ledger DIR` runs `report` or `status` on any copy of the ledger folder with no config at all, which is how another machine reads a mirror.
 
@@ -107,6 +107,7 @@ One machine can collect for all of them, as long as it can reach each T3 Code se
 ## How the ledger stays true
 
 - **A machine's day is replaced as a whole, and only by a fetch with at least as many tokens.** A renamed model or folder cannot count twice. A transcript deleted later cannot lower a day already recorded. `status.json` counts the lower fetches it refused as `keptHigher`.
+- **An account that drops out is reported.** T3 Code reads only the accounts that are switched on, at the folder they use today. Switch one off or move it and its history leaves T3's Usage page; the ledger keeps it. `belowLedger` in `status.json` is how much a machine no longer shows. To bring a moved folder back to the page, link it into the `projects` folder of an account that is on.
 - **Days are UTC days**, on every machine, so a row means the same thing wherever it was collected.
 - **A gap closes by itself.** Each machine's window reaches back to the day before its last good sync, up to `catchUpDays`. A collector that was off for a month asks for that month.
 - **A damaged ledger stops the sync.** If a line of `daily.jsonl` cannot be read, nothing is written, so a short history never replaces a long one. Restore the file from a mirror.
@@ -133,7 +134,7 @@ Some seats belong to a client or a partner. A rollup keeps their tokens in your 
 ```
 
 - `sourcePath` is a regular expression, matched without regard to case against the folder T3 Code read (for example `~/.config/claude-client-a/projects`).
-- `instanceName` matches the display name of a provider instance in this machine's T3 Code settings. T3 Code files such an instance under a hash, so the name is the only way to know it.
+- `instanceName` matches the display name of a provider instance in this machine's T3 Code settings, covering both T3's hashed profile folders and any custom `homePath` or provider environment directory (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `GROK_HOME`).
 - `"rollup": "Client C"` on a machine rolls up everything that machine reports.
 
 A rollup is a wall, so it fails closed: if `instanceName` is used and T3 Code's settings cannot be read, the sync stops.

@@ -1,11 +1,13 @@
 // One sync: ask every machine, merge what came back into the ledger, copy it to the mirrors, write status.json.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { mergeLedger, profileRollups, readLedger, rowsFrom, sumTokens, writeLedger } from "./ledger.mjs";
+import { mergeLedger, profileRollups, readLedger, rowsFrom, sumTokens, tokensBelow, writeLedger } from "./ledger.mjs";
 import { runMirrors } from "./mirror.mjs";
+import { tokensText } from "./report.mjs";
 import { fetchUsageSummary } from "./t3.mjs";
 
 const DAY_MS = 86_400_000;
+const BELOW_LEDGER_SHARE = 0.05;
 export const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
 const shiftDay = (day, delta) => dayOf(Date.parse(`${day}T00:00:00Z`) + delta * DAY_MS);
 
@@ -91,7 +93,11 @@ export async function sync(config, { now = Date.now(), since, days, force = fals
   }
 
   // Everything slow is done; read, merge and write happen together so two syncs cannot interleave their writes.
-  const merged = mergeLedger(readLedger(files.ledger), fresh, { force });
+  const kept = readLedger(files.ledger);
+  for (const [name, machine] of Object.entries(status.machines)) {
+    if (machine.ok) machine.belowLedger = force ? 0 : tokensBelow(kept, fresh, name, machine.sinceDay);
+  }
+  const merged = mergeLedger(kept, fresh, { force });
   if (fresh.length > 0) writeLedger(files.ledger, merged.rows);
   const tokens = sumTokens(merged.rows);
   status.ledger = {
@@ -117,7 +123,16 @@ export function problemsIn(status, { now = Date.now(), maxAgeHours = 36 } = {}) 
   if (!(ageHours <= maxAgeHours)) problems.push(`the last sync was ${Math.round(ageHours)} hours ago`);
   for (const [name, machine] of Object.entries(status.machines ?? {})) {
     if (!machine.ok) problems.push(`${name}: ${machine.error} (last good day: ${machine.lastOkDay ?? "none"})`);
-    else if (machine.tokenFileOpen) problems.push(`${name}: its token file is readable by other users; chmod 600 it`);
+    else {
+      if (machine.tokenFileOpen) problems.push(`${name}: its token file is readable by other users; chmod 600 it`);
+      // A few deleted transcripts are normal. A larger drop is an account T3 stopped reading.
+      if (machine.belowLedger > BELOW_LEDGER_SHARE * (machine.tokens + machine.belowLedger)) {
+        problems.push(
+          `${name}: T3 now shows ${tokensText(machine.belowLedger)} less than the ledger holds for ${machine.sinceDay}..${machine.untilDay}; ` +
+            "an account was switched off or its folder moved (the ledger keeps the tokens)",
+        );
+      }
+    }
   }
   for (const mirror of status.mirrors ?? []) {
     if (!mirror.ok) problems.push(`${mirror.type} mirror ${mirror.target}: ${mirror.error}`);

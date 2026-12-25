@@ -1,0 +1,52 @@
+{
+  "name": "Token Lifetime",
+  "url": "https://token-lifetime.sisolabs.space",
+  "repo": "siso-os/siso-token-lifetime",
+  "color": "#ff6a1a",
+  "tint": "#ffc78a",
+  "summary": "one lifetime count of the tokens your coding agents use",
+  "title": ["Every token", "your agents ever used."],
+  "line": "T3 Code counts tokens one machine at a time. Token Lifetime adds your machines together and keeps every day for good.",
+  "front": {
+    "alt": "A year of sample token use as glowing columns, one for each day and one row for each month. Point at a day, or move the slider under it through the year.",
+    "note": "Sample data"
+  },
+  "does": {
+    "title": "One count that only goes up",
+    "pictures": [
+      { "title": "It asks every machine", "words": "Your laptop, your desktop and your build server each know their own share. One command collects them all.", "alt": "Three machines send small blocks of light into one growing ledger." },
+      { "title": "It keeps what gets deleted", "words": "Agent tools clear out old history. A day that has reached the ledger stays there.", "alt": "Two rows of days move past. In the front row old days fade to outlines. In the back row every day stays solid." },
+      { "title": "It never lowers a day", "words": "If a machine comes back with a smaller number for a day, the ledger refuses it and keeps the bigger one.", "alt": "A column is offered a lower mark and stays as it is, then a higher mark and grows to meet it." }
+    ]
+  },
+  "try": {
+    "title": "Delete the history. Watch the total.",
+    "line": "The front row is what a machine still remembers. The back row is your ledger. The numbers are samples; the merge is the tool's own code, running in this page.",
+    "alt": "Two rows of columns, one column for each day. Buttons below delete the machine's old history or add another day of work.",
+    "do": "With JavaScript on, this lets you delete a sample machine's history and see that the ledger keeps its total."
+  },
+  "why": {
+    "title": "We wanted one number we could trust",
+    "number": "tokens",
+    "label": "tokens our own agents have used, estimated",
+    "words": "Our agents work on several machines every day. Each machine knew only its own share, and old history kept disappearing. So we wrote one row for each day and machine, and made it a rule that a day never goes down."
+  },
+  "install": {
+    "title": "Start your own count",
+    "needs": "Free and open source under MIT. It needs Node.js 22, git and T3 Code, and installs no other packages.",
+    "steps": [
+      { "say": "get it", "run": "git clone https://github.com/siso-os/siso-token-lifetime.git\ncd siso-token-lifetime" },
+      { "say": "write a starter config, then follow the steps it prints", "run": "./bin/token-lifetime.mjs init" },
+      { "say": "collect every machine, then see your total", "run": "./bin/token-lifetime.mjs sync\n./bin/token-lifetime.mjs report" }
+    ],
+    "prompt": "Set up Token Lifetime for me from https://github.com/siso-os/siso-token-lifetime. Read its README first. Run init, make a read-only T3 Code session on each machine I name, run the first sync, show me the report, then set it to sync every day."
+  },
+  "more": [
+    { "ask": "Does it read my prompts?", "say": "It stores token counts, model and account names, and the folder T3 Code read them from. Never a prompt, a reply or a password." },
+    { "ask": "What can't it see?", "say": "Anything that never reached a machine running T3 Code, such as chat apps, your phone or keys used on a server. History deleted before your first sync is gone too, unless you measured it and add it yourself." },
+    { "ask": "Can I keep a client's use separate?", "say": "Yes. A rollup counts their tokens as one row for each day and provider, and records no folder and no model." },
+    { "ask": "What if I lose the machine?", "say": "Add a mirror. After every sync the ledger is copied to a private git repository, to another computer over SSH, or both." }
+  ],
+  "links": [{ "label": "How the count stays true", "href": "https://github.com/siso-os/siso-token-lifetime#how-the-ledger-stays-true" }],
+  "files": ["../src/merge.mjs"]
+}

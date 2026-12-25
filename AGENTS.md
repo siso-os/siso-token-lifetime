@@ -28,10 +28,11 @@ Change one only with its test, and say so in the README's "How the ledger stays 
 
 - `src/t3.mjs` is the only code that talks to T3 Code (`server.getUsageSummary` over its WebSocket). When T3 changes
   that API, fix it here and in `tests/fake-t3.mjs` together.
-- `src/ledger.mjs` holds the row shape and the merge; `src/sync.mjs` the windows and `status.json`;
+- `src/ledger.mjs` holds the row shape, `src/merge.mjs` the merge (the product page runs it in the browser); `src/sync.mjs` the windows and `status.json`;
   `src/mirror.mjs` scp and git; `src/report.mjs` the totals and the text; `src/config.mjs` every config check.
 - `assets/hero.svg` is drawn from the real `report` output on sample data. Redraw it when the report's text changes.
-- `site/` is the product page. `examples/` holds a full config and the daily units.
+- `site/` is the product page: words in `page.json`, moving pictures in `scenes.js`, made by `packages/labs-frame/page.mjs`.
+  `wrangler deploy` there prints and publishes it. Its numbers are made up and say so. `examples/` holds a full config and the daily units.
 
 Keep this folder free of anyone's real machine names, addresses, seat names and numbers: a private install is a
 config file and a token file, and both live outside it.

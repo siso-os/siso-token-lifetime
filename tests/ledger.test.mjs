@@ -13,11 +13,11 @@ const laptop = { name: "laptop", rollup: null };
 const row = (machine, day, tokens, model = "m") => ({ day, machine, provider: "claude", account: "a", source: "s", model, tokens });
 
 test("an account is the home folder that holds the transcripts", () => {
-  assert.equal(accountOf("/home/u/.claude/projects"), ".claude");
-  assert.equal(accountOf("/home/u/.codex/sessions/"), ".codex");
-  assert.equal(accountOf("/home/u/.codex/archived_sessions"), ".codex");
-  assert.equal(accountOf("/home/u/.gemini/conversations"), ".gemini");
-  assert.equal(accountOf("/home/u/.t3/userdata/providers/antigravity/abc"), "abc");
+  assert.equal(accountOf("/home/user/.claude/projects"), ".claude");
+  assert.equal(accountOf("/home/user/.codex/sessions/"), ".codex");
+  assert.equal(accountOf("/home/user/.codex/archived_sessions"), ".codex");
+  assert.equal(accountOf("/home/user/.gemini/conversations"), ".gemini");
+  assert.equal(accountOf("/home/user/.t3/userdata/providers/antigravity/abc"), "abc");
   assert.equal(accountOf(undefined), "unknown");
 });
 
@@ -25,9 +25,9 @@ test("buckets become one row per day, provider, source and model, with every cha
   const totals = { uncachedInputTokens: 1, cachedInputTokens: 20, cacheCreationTokens: 300, outputTokens: 4000, reasoningTokens: 1500 };
   const rows = rowsFrom(
     summary([
-      bucket("2026-01-01", "claude", "opus", "/home/u/.claude/projects", 0, { totals, costUsd: 2, records: 3, sessions: 2 }),
-      bucket("2026-01-01", "claude", "opus", "/home/u/.claude/projects", 10),
-      bucket("2026-01-01", "codex", "gpt", "/home/u/.codex/sessions", 5),
+      bucket("2026-01-01", "claude", "opus", "/home/user/.claude/projects", 0, { totals, costUsd: 2, records: 3, sessions: 2 }),
+      bucket("2026-01-01", "claude", "opus", "/home/user/.claude/projects", 10),
+      bucket("2026-01-01", "codex", "gpt", "/home/user/.codex/sessions", 5),
     ]),
     laptop,
     { seenAt },
@@ -41,7 +41,7 @@ test("buckets become one row per day, provider, source and model, with every cha
       machine: "laptop",
       provider: "claude",
       account: ".claude",
-      source: "/home/u/.claude/projects",
+      source: "/home/user/.claude/projects",
       model: "opus",
       input: 11,
       cachedInput: 20,
@@ -61,10 +61,10 @@ test("a rolled-up source keeps its tokens and names no folder and no model", () 
   const { rollups } = parseConfig({ rollups: [{ name: "Client A", sourcePath: "client-a" }] });
   const rows = rowsFrom(
     summary([
-      bucket("2026-01-01", "claude", "opus", "/home/u/.config/claude-CLIENT-A/projects", 100),
-      bucket("2026-01-01", "claude", "haiku", "/home/u/.config/claude-client-a/projects", 50),
-      bucket("2026-01-01", "codex", "gpt", "/home/u/.config/codex-client-a/sessions", 7),
-      bucket("2026-01-01", "claude", "opus", "/home/u/.claude/projects", 1),
+      bucket("2026-01-01", "claude", "opus", "/home/user/.config/claude-CLIENT-A/projects", 100),
+      bucket("2026-01-01", "claude", "haiku", "/home/user/.config/claude-client-a/projects", 50),
+      bucket("2026-01-01", "codex", "gpt", "/home/user/.config/codex-client-a/sessions", 7),
+      bucket("2026-01-01", "claude", "opus", "/home/user/.claude/projects", 1),
     ]),
     laptop,
     { rollups, seenAt },
@@ -79,7 +79,7 @@ test("a rolled-up source keeps its tokens and names no folder and no model", () 
 });
 
 test("a machine that belongs to a rollup rolls up everything it reports", () => {
-  const rows = rowsFrom(summary([bucket("2026-01-01", "claude", "opus", "/Users/x/.claude/projects", 9)]), { name: "their-box", rollup: "Client B" }, { seenAt });
+  const rows = rowsFrom(summary([bucket("2026-01-01", "claude", "opus", "/home/user/.claude/projects", 9)]), { name: "their-box", rollup: "Client B" }, { seenAt });
   assert.deepEqual([rows[0].account, rows[0].source, rows[0].model, rows[0].machine], ["Client B", "Client B", ROLLUP_MODEL, "their-box"]);
 });
 
@@ -105,6 +105,51 @@ test("a rollup can name a T3 provider instance, which T3 files under the hash of
     "Client A": 40,
     [hash("geminiMine")]: 2,
   });
+});
+
+test("a rollup by instance name also matches custom homePath and env directories across machines", () => {
+  const t3Home = mkdtempSync(join(tmpdir(), "token-lifetime-t3-homes-"));
+  mkdirSync(join(t3Home, "userdata"));
+  writeFileSync(
+    join(t3Home, "userdata", "settings.json"),
+    JSON.stringify({
+      providerInstances: {
+        claudeClient: {
+          displayName: "CLIENT A · Claude Seat",
+          config: { homePath: "~/.config/seat-hub/claude-partner" },
+        },
+        codexClient: {
+          displayName: "CLIENT A · Codex Seat",
+          environment: [{ name: "CODEX_HOME", value: "/srv/seats/codex-partner" }],
+        },
+        claudeMine: {
+          displayName: "Mine · Claude",
+          config: { homePath: "~/.config/seat-hub/claude-mine" },
+        },
+      },
+    }),
+  );
+  const { rollups } = parseConfig({ rollups: [{ name: "Client A", instanceName: "^client a\\b" }] });
+  const profiles = profileRollups(t3Home, rollups);
+  const rows = rowsFrom(
+    summary([
+      bucket("2026-01-01", "claude", "opus", "/home/user/.config/seat-hub/claude-partner/projects", 30),
+      bucket("2026-01-01", "codex", "gpt", "/srv/seats/codex-partner/archived_sessions", 15),
+      bucket("2026-01-01", "claude", "opus", "/home/user/.config/seat-hub/claude-mine/projects", 5),
+    ]),
+    laptop,
+    { rollups, profiles, seenAt },
+  );
+  assert.deepEqual(
+    rows.map((candidate) => [candidate.provider, candidate.account, candidate.model, candidate.tokens]).sort(),
+    [
+      ["claude", "Client A", ROLLUP_MODEL, 30],
+      ["claude", "claude-mine", "opus", 5],
+      ["codex", "Client A", ROLLUP_MODEL, 15],
+    ],
+  );
+  assert.ok(!JSON.stringify(rows).includes("claude-partner"), "no custom partner folder survives a rollup");
+  assert.ok(!JSON.stringify(rows).includes("codex-partner"), "no env partner folder survives a rollup");
 });
 
 test("a rollup by instance name stops when T3's settings cannot be read, so the wall never fails open", () => {

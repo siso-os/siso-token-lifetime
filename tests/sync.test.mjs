@@ -51,6 +51,7 @@ test("a sync writes the ledger and its status, and later syncs only ever add", a
       sourcesOk: 1,
       unansweredAccess: [],
       tokenFileOpen: false,
+      belowLedger: 0,
     });
     assert.deepEqual(first.ledger, { rows: 2, tokens: 110, firstDay: "2026-03-30", lastDay: "2026-03-31", changedDays: 2, keptHigher: 0 });
     assert.deepEqual(readStatus(files.status), first);
@@ -62,13 +63,19 @@ test("a sync writes the ledger and its status, and later syncs only ever add", a
     assert.equal(server.seen.requests[1].payload.sinceDay, "2026-03-19", "back to the usual window");
     assert.deepEqual(second.ledger, { rows: 3, tokens: 128, firstDay: "2026-03-30", lastDay: "2026-04-01", changedDays: 2, keptHigher: 0 });
     assert.equal(sumTokens(readLedger(files.ledger)), 128);
+    assert.equal(second.machines.laptop.belowLedger, 100, "a day T3 no longer reports at all counts too");
+    assert.deepEqual(problemsIn(second, { now: NOON("2026-04-01") }), [
+      "laptop: T3 now shows 100 less than the ledger holds for 2026-03-19..2026-04-01; an account was switched off or its folder moved (the ledger keeps the tokens)",
+    ]);
+    second.machines.laptop.tokens = 1_900;
+    assert.deepEqual(problemsIn(second, { now: NOON("2026-04-01") }), [], "5% or less is a few deleted transcripts, not an account");
 
     // A fetch that is lower for a recorded day is refused, and said so.
     reply = summary([bucket("2026-03-31", "claude", "opus", "/home/u/.claude/projects", 1)]);
     const third = await sync(cfg, { now: NOON("2026-04-01") });
     assert.deepEqual([third.ledger.tokens, third.ledger.keptHigher, third.ledger.changedDays], [128, 1, 0]);
     const forced = await sync(cfg, { now: NOON("2026-04-01"), force: true });
-    assert.equal(forced.ledger.tokens, 104);
+    assert.deepEqual([forced.ledger.tokens, forced.machines.laptop.belowLedger], [104, 0]);
   } finally {
     await server.close();
   }
