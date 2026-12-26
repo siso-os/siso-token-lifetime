@@ -1,3 +1,9 @@
+> [!IMPORTANT]
+> **Moved to [siso-os/agent-os](https://github.com/siso-os/agent-os)** (MIT).
+> This repository has been consolidated into [`work/token-meter/`](https://github.com/siso-os/agent-os/tree/main/work/token-meter).
+> Consolidated commit pinned in [`SOURCES.json`](https://github.com/siso-os/agent-os/blob/main/SOURCES.json): [`ead382ed4c`](https://github.com/siso-os/siso-token-lifetime/commit/ead382ed4c0868ad5cc9cc0f64d7fa263a283b20).
+> Active development, issues, and pull requests now live in `siso-os/agent-os`; this legacy repository is frozen for archival.
+
 <p align="center">
   <a href="https://token-lifetime.sisolabs.space/"><img src="./assets/banner.webp" width="820" alt="SISO Token Lifetime: every token your agents ever used, in one ledger that only grows."></a>
 </p>
